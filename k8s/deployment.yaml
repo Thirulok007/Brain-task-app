@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: brain-task-app
+  labels:
+    app: brain-task-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: brain-task-app
+  template:
+    metadata:
+      labels:
+        app: brain-task-app
+    spec:
+      containers:
+        - name: brain-task-app
+          image: 361468265514.dkr.ecr.ap-south-1.amazonaws.com/brain-task-app:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
