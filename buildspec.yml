@@ -1,0 +1,31 @@
+version: 0.2
+
+env:
+  variables:
+    AWS_REGION: ap-south-1
+    ACCOUNT_ID: "361468265514"
+    ECR_REPO: brain-task-app
+    CLUSTER_NAME: brain-task-cluster
+
+phases:
+  install:
+    commands:
+      - curl -sLo kubectl https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl
+      - chmod +x kubectl && mv kubectl /usr/local/bin/kubectl
+      - kubectl version --client
+  pre_build:
+    commands:
+      - REGISTRY=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+      - IMAGE_TAG=build-$CODEBUILD_BUILD_NUMBER
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $REGISTRY
+  build:
+    commands:
+      - docker build -t $REGISTRY/$ECR_REPO:$IMAGE_TAG -t $REGISTRY/$ECR_REPO:latest .
+  post_build:
+    commands:
+      - docker push $REGISTRY/$ECR_REPO:$IMAGE_TAG
+      - docker push $REGISTRY/$ECR_REPO:latest
+      - aws eks update-kubeconfig --name $CLUSTER_NAME --region $AWS_REGION
+      - kubectl apply -f k8s/
+      - kubectl set image deployment/brain-task-app brain-task-app=$REGISTRY/$ECR_REPO:$IMAGE_TAG
+      - kubectl rollout status deployment/brain-task-app --timeout=180s
