@@ -29,3 +29,7 @@ phases:
       - kubectl apply -f k8s/
       - kubectl set image deployment/brain-task-app brain-task-app=$REGISTRY/$ECR_REPO:$IMAGE_TAG
       - kubectl rollout status deployment/brain-task-app --timeout=180s
+
+artifacts:
+  files:
+    - k8s/**/*
